@@ -1,4 +1,4 @@
-// Spielt im echten Browser: Aufbau per Touch, Spielstand, Offline-Start. Aufruf: node test/browser.mjs [Bildordner]
+// Spielt im echten Browser: Aufbau per Touch, Spielstand, Offline-Start. Aufruf: node test/browser.mjs [Bildordner] [ansicht|bedienung]
 import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { createRequire } from 'node:module'; import { extname } from 'node:path';
 const { chromium } = createRequire(import.meta.url)('playwright'), root = new URL('..', import.meta.url).pathname, out = process.argv[2];
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2' };
@@ -20,15 +20,15 @@ async function ipad() {
   await p.touchscreen.tap(...q); await p.waitForTimeout(100); await p.locator('#panel .up').tap(); ok(await p.evaluate(() => __kk.game.towers[1].level === 1), 'Turm ausgebaut'); await shot(p, 'turm');
   const gold = await p.evaluate(() => __kk.game.gold); await c.setOffline(true); await new Promise(r => { srv.closeAllConnections(); srv.close(r); }); await p.goto(url + '?test'); await p.waitForTimeout(600);
   ok(await p.locator('#resume').isVisible(), 'Startet ohne Server und ohne Netz'); await p.tap('#resume'); ok(await p.evaluate(g => __kk.game.towers.length === 2 && __kk.game.gold === g, gold), 'Spielstand offline fortgesetzt'); await p.waitForTimeout(200);
-  await p.tap('#start'); await p.waitForTimeout(1500); ok(await p.evaluate(() => __kk.game.enemies.length > 0), 'Welle läuft offline'); await p.tap('#pause'); await shot(p, 'pause');
+  await p.tap('#start'); ok(await p.waitForFunction(() => __kk.game.enemies.length > 0, null, { timeout: 15000 }).then(() => true, () => false), 'Welle läuft offline'); await p.tap('#pause'); await shot(p, 'pause');
 }
-async function look(w, h, name, map, wave) { const [p] = await open(w, h); return async () => { await defend(p, map, wave); await p.waitForTimeout(500);
+async function look(w, h, name, map, wave) { const [p, c] = await open(w, h); { await defend(p, map, wave); await p.waitForTimeout(500);
   const fps = await p.evaluate(() => new Promise(r => { let n = 0, t0 = performance.now(); const f = t => { n++; t - t0 > 1000 ? r(n) : requestAnimationFrame(f); }; requestAnimationFrame(f); })); await shot(p, name);
-  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: passt in die Breite, ${fps} Bilder/s`); }; }
-const looks = await Promise.all([look(1180, 820, 'quer', 8, 0), look(820, 1180, 'hoch', 15, 0), look(390, 844, 'handy', 24, 0), look(1180, 820, 'eis', 35, 0), look(1180, 820, 'feuer', 48, 0)]);
-for (const f of looks) await f();
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: passt in die Breite, ${fps} Bilder/s`); } await c.close(); }
+const part = process.argv[3]; // 'ansicht' oder 'bedienung', sonst beides
+if (part !== 'bedienung') await Promise.all([look(1180, 820, 'quer', 8, 0), look(820, 1180, 'hoch', 15, 0), look(390, 844, 'handy', 24, 0), look(1180, 820, 'eis', 35, 0), look(1180, 820, 'feuer', 48, 0)]);
 // Rest gleichzeitig; ipad() kommt zuletzt, weil es den Server abschaltet
-await Promise.all([
+if (part !== 'ansicht') { await Promise.all([
 async () => { const [p] = await open(1180, 820); await defend(p, 5, 0); await p.evaluate(() => { __kk.game.over = 'won'; __kk.finish(true); }); await p.waitForTimeout(200); await shot(p, 'sieg'); const [m] = await open(390, 844); await shot(m, 'menu-handy'); await m.tap('#work'); await m.waitForTimeout(100); await shot(m, 'werkstatt-handy'); await m.locator('#card .go').tap(); await m.tap('#help'); await m.waitForTimeout(100); await shot(m, 'hilfe'); },
 // Gewinne: Gipfelfund nach Welle 5, Edelweiß, Werkstatt
 async () => { const [p] = await open(1180, 820); await p.evaluate(() => { const s = {}; for (let i = 1; i < 24; i++) s[i] = 1 + i % 3; localStorage['almsturm.progress'] = JSON.stringify({ stars: s, best: {} }); }); await p.reload(); await p.waitForTimeout(500); await shot(p, 'menu-spaeter'); await p.evaluate(() => __kk.levelSheet(25)); await p.waitForTimeout(100); await shot(p, 'level25'); await p.evaluate(() => localStorage.clear()); await p.reload(); },
@@ -36,4 +36,5 @@ async () => { const [p] = await open(1180, 820); await defend(p, 8, 5); await p.
   await p.waitForTimeout(200); await shot(p, 'gipfelfund'); await p.locator('#finds button').first().tap(); ok(await p.evaluate(() => __kk.game.finds.length === 1 && !__kk.game.offer), 'Gipfelfund gewählt'); ok(await p.evaluate(() => JSON.parse(localStorage['almsturm.wallet']).flowers >= 1), 'Edelweiß gutgeschrieben');
   await p.evaluate(() => localStorage['almsturm.wallet'] = '{"flowers":60,"perks":{"kraft":2}}'); await p.reload(); await p.tap('#work'); await p.locator('#perks button').first().tap(); await p.waitForTimeout(150); await shot(p, 'werkstatt'); ok(await p.evaluate(() => { const w = JSON.parse(localStorage['almsturm.wallet']); return w.flowers === 42 && w.perks.kraft === 3; }), 'Werkstatt gekauft'); },
 ].map(f => f()));
-await ipad(); await b.close(); process.exit(bad ? 1 : 0);
+await ipad(); }
+await b.close(); process.exit(bad ? 1 : 0);

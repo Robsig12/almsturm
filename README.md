@@ -13,13 +13,17 @@ Bei jeder Änderung `VERSION` in `sw.js` erhöhen, sonst behalten Geräte die al
 - `npm start`: lokal auf http://localhost:8080
 - `npm test`: ein Computerspieler spielt die ganze Kampagne und prüft Schwierigkeit und Regeln
 - `node test/browser.mjs`: Bedienung, Spielstand und Offline-Start im Browser (braucht Playwright)
+- `node test/save.mjs`: Spielstand bleibt auch ohne Browserspeicher erhalten (braucht Playwright)
 
 | Datei | Inhalt |
 |---|---|
 | `js/engine.js` | Regeln, Türme, Gegner, Werkstatt, Gipfelfunde |
 | `js/levels.js` | Karten, Wellen, Schwierigkeit, Belohnungen |
 | `js/people.js` | die 50 Menschheitsstufen |
-| `js/sprites.js`, `js/draw.js` | gezeichnete Figuren |
+| `js/world.js` | 3D-Landschaft, Licht, Kamera, Effekte |
+| `js/models.js`, `js/kit.js` | Figuren, Türme, Hütte, Bäume und ihr Baukasten |
+| `js/save.js` | Spielstand: lokal und im Artifact-Speicher |
+| `vendor/three.module.min.js` | Three.js r170 (MIT-Lizenz) |
 | `js/main.js`, `js/sound.js` | Bedienung, Darstellung, Klänge |
 
-Schrift: Lilita One (SIL Open Font License, siehe `fonts/`).
+Schrift: Fredoka (SIL Open Font License, siehe `fonts/`).
